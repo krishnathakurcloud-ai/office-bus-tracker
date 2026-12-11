@@ -2493,25 +2493,31 @@ if(
   /* AUTH EVENTS */
 
   client.auth.onAuthStateChange(
-    async function(event,session){
+  function(event,session){
 
-      console.log(
-        "Authentication event:",
-        event
-      );
+    console.log("Authentication event:",event);
 
+    if(event==="PASSWORD_RECOVERY"){
 
-      if(
-        event==="SIGNED_IN" &&
-        session
-      ){
+      document.getElementById("authBox").classList.remove("hidden");
+      document.getElementById("userBox").classList.add("hidden");
+      document.getElementById("protectedApp").classList.add("hidden");
 
-        await checkUserRole();
+      document.getElementById("resetPasswordBox").classList.remove("hidden");
 
-      }
+      document.getElementById("resetMessage").textContent =
+        "Enter and confirm your new password.";
 
     }
-  );
+
+    else if(event==="SIGNED_IN" && session){
+
+      checkUserRole();
+
+    }
+
+  }
+);
 
 
   /* REALTIME BUS LOCATION */
