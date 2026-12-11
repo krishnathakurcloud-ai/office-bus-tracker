@@ -388,6 +388,30 @@ th,td{
     </button>
   </div>
 
+<div id="resetPasswordBox" class="card hidden">
+  <h3>🔐 Set New Password</h3>
+
+  <input
+    id="newPassword"
+    class="auth-input"
+    type="password"
+    placeholder="Enter new password"
+    autocomplete="new-password">
+
+  <input
+    id="confirmPassword"
+    class="auth-input"
+    type="password"
+    placeholder="Confirm new password"
+    autocomplete="new-password">
+
+  <button type="button" onclick="updatePassword()">
+    Save New Password
+  </button>
+
+  <p id="resetMessage" class="small"></p>
+</div>
+
   <p
     id="authMessage"
     class="small">
