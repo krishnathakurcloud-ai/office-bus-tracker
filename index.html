@@ -2498,7 +2498,7 @@ if(
     console.log("Authentication event:",event);
 
     if(event==="PASSWORD_RECOVERY"){
-
+passwordRecoveryMode=true;
       document.getElementById("authBox").classList.remove("hidden");
       document.getElementById("userBox").classList.add("hidden");
       document.getElementById("protectedApp").classList.add("hidden");
@@ -2512,9 +2512,11 @@ if(
 
     else if(event==="SIGNED_IN" && session){
 
-      checkUserRole();
+  if(!passwordRecoveryMode){
+    checkUserRole();
+  }
 
-    }
+}
 
   }
 );
