@@ -1093,23 +1093,17 @@ async function checkExistingSession(){
 
   if(!client)return;
 
-
   const {
-
     data:{session}
+  } = await client.auth.getSession();
 
-  }=
-    await client.auth.getSession();
-
-
-  if(session){
+  if(session && !passwordRecoveryMode){
 
     await checkUserRole();
 
   }
 
 }
-
 
 /* CHANGE ROLE VIEW */
 
