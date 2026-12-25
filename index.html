@@ -852,6 +852,27 @@ async function updatePassword(){
   document.getElementById("resetPasswordBox").classList.add("hidden");
   document.getElementById("loginPassword").value = "";
 }
+async function forgotPassword() {
+  const email = document.getElementById("loginEmail").value.trim();
+  const message = document.getElementById("authMessage");
+
+  if (!email) {
+    message.textContent = "Please enter your registered email first.";
+    return;
+  }
+
+  message.textContent = "Sending reset email...";
+
+  const { error } = await client.auth.resetPasswordForEmail(email, {
+    redirectTo: "https://krishnathakurcloud-ai.github.io/office-bus-tracker/"
+  });
+
+  if (error) {
+    message.textContent = "Error: " + error.message;
+  } else {
+    message.textContent = "Reset link requested. Please check your inbox and spam folder.";
+  }
+}  
 /* CHECK ROLE */
 
 async function checkUserRole(){
