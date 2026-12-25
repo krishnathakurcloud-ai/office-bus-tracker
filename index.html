@@ -2507,13 +2507,16 @@ if(
 
   /* AUTH EVENTS */
 
-  client.auth.onAuthStateChange(
-  function(event,session){
+  
+client.auth.onAuthStateChange(
+  function(event, session) {
 
-    console.log("Authentication event:",event);
+    console.log("Authentication event:", event);
 
-    if(event==="PASSWORD_RECOVERY"){
-passwordRecoveryMode=true;
+    if (event === "PASSWORD_RECOVERY") {
+
+      passwordRecoveryMode = true;
+
       document.getElementById("authBox").classList.remove("hidden");
       document.getElementById("userBox").classList.add("hidden");
       document.getElementById("protectedApp").classList.add("hidden");
@@ -2525,15 +2528,15 @@ passwordRecoveryMode=true;
 
     }
 
-    else if(event==="SIGNED_IN" && session){
+    else if (event === "SIGNED_IN" && session) {
 
-  if(!passwordRecoveryMode){
-    checkUserRole();
+      if (!passwordRecoveryMode) {
+        checkUserRole();
+      }
+
+    }
+
   }
-
-}
-
-}
 );
 
 
