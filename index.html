@@ -878,7 +878,7 @@ async function forgotPassword() {
 async function checkUserRole(){
 
   if(!client)return null;
-
+if(passwordRecoveryMode)return null;
 
   const {
 
@@ -918,8 +918,13 @@ async function checkUserRole(){
       .single();
 
 
-  if(error){
+  // Do not open the dashboard during password recovery.
+  if(passwordRecoveryMode){
+    return null;
+  }
 
+
+  if(error){
     console.error(
       "Role error:",
       error
