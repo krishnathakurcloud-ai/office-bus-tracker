@@ -847,7 +847,8 @@ async function updatePassword(){
   }
 
   message.textContent = "Password updated successfully. Please sign in.";
-
+passwordRecoveryMode = false;
+sessionStorage.removeItem("officeBusPasswordRecovery");
   await client.auth.signOut();
 
   document.getElementById("resetPasswordBox").classList.add("hidden");
