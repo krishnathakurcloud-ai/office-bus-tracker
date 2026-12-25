@@ -786,45 +786,58 @@ async function signIn(){
 
 async function forgotPassword(){
 
-  const email =
-    document.getElementById("loginEmail").value.trim();
+  const email = document.getElementById("loginEmail").value.trim();
+  const message = document.getElementById("authMessage");
 
-  const message =
-    document.getElementById("authMessage");
+  if(!client){
+    message.textContent = "Supabase is not connected. Please refresh and try again.";
+    return;
+  }
 
   if(!email){
     message.textContent = "Please enter your registered email first.";
     return;
   }
 
+  // A new reset request must not inherit an old recovery state.
+  passwordRecoveryMode = false;
+  sessionStorage.removeItem("officeBusPasswordRecovery");
   message.textContent = "Sending password reset email...";
 
-  const {error} =
-    await client.auth.resetPasswordForEmail(email,{
+  try{
+    const { error } = await client.auth.resetPasswordForEmail(email, {
       redirectTo: "https://krishnathakurcloud-ai.github.io/office-bus-tracker/"
     });
 
-  if(error){
-    message.textContent = "Error: " + error.message;
-    return;
-  }
+    if(error){
+      console.error("Password reset request failed:", error);
+      message.textContent = "Unable to send reset email: " + error.message;
+      return;
+    }
 
-  message.textContent = "Reset link sent. Please check your email.";
+    message.textContent = "Password reset email requested. Check your Gmail inbox and Spam folder.";
+  }
+  catch(error){
+    console.error("Password reset request error:", error);
+    message.textContent = "Could not contact the password reset service. Please try again.";
+  }
 }
+
+window.forgotPassword = forgotPassword;
 
 
 /* UPDATE PASSWORD */
 
 async function updatePassword(){
 
-  const password =
-    document.getElementById("newPassword").value;
+  const password = document.getElementById("newPassword").value;
+  const confirmPassword = document.getElementById("confirmPassword").value;
+  const message = document.getElementById("resetMessage");
 
-  const confirmPassword =
-    document.getElementById("confirmPassword").value;
-
-  const message =
-    document.getElementById("resetMessage");
+  if(!client){
+    message.textContent = "Supabase is not connected. Please refresh and try again.";
+    return;
+  }
 
   if(password.length < 8){
     message.textContent = "Password must contain at least 8 characters.";
@@ -836,51 +849,42 @@ async function updatePassword(){
     return;
   }
 
-  const {error} =
-    await client.auth.updateUser({
-      password: password
-    });
+  message.textContent = "Updating password...";
 
-  if(error){
-    message.textContent = "Error: " + error.message;
-    return;
+  try{
+    const { error } = await client.auth.updateUser({ password });
+
+    if(error){
+      message.textContent = "Password update failed: " + error.message;
+      return;
+    }
+
+    // Clear recovery state only after Supabase confirms the password update.
+    passwordRecoveryMode = false;
+    sessionStorage.removeItem("officeBusPasswordRecovery");
+
+    await client.auth.signOut();
+
+    document.getElementById("resetPasswordBox").classList.add("hidden");
+    document.getElementById("loginPassword").value = "";
+    document.getElementById("newPassword").value = "";
+    document.getElementById("confirmPassword").value = "";
+    document.getElementById("authBox").classList.remove("hidden");
+    document.getElementById("userBox").classList.add("hidden");
+    document.getElementById("protectedApp").classList.add("hidden");
+    document.getElementById("authMessage").textContent = "Password updated successfully. Please sign in with your new password.";
   }
-
-  message.textContent = "Password updated successfully. Please sign in.";
-passwordRecoveryMode = false;
-sessionStorage.removeItem("officeBusPasswordRecovery");
-  await client.auth.signOut();
-
-  document.getElementById("resetPasswordBox").classList.add("hidden");
-  document.getElementById("loginPassword").value = "";
+  catch(error){
+    console.error("Password update error:", error);
+    message.textContent = "Unable to update password. Please try again.";
+  }
 }
-async function forgotPassword() {
-  const email = document.getElementById("loginEmail").value.trim();
-  const message = document.getElementById("authMessage");
 
-  if (!email) {
-    message.textContent = "Please enter your registered email first.";
-    return;
-  }
-
-  message.textContent = "Sending reset email...";
-
-  const { error } = await client.auth.resetPasswordForEmail(email, {
-    redirectTo: "https://krishnathakurcloud-ai.github.io/office-bus-tracker/"
-  });
-
-  if (error) {
-    message.textContent = "Error: " + error.message;
-  } else {
-    message.textContent = "Reset link requested. Please check your inbox and spam folder.";
-  }
-}window.forgotPassword = forgotPassword;  
 /* CHECK ROLE */
 
 async function checkUserRole(){
 
-  if(!client)return null;
-if(passwordRecoveryMode)return null;
+  if(!client || passwordRecoveryMode)return null;
 
   const {
 
@@ -892,10 +896,8 @@ if(passwordRecoveryMode)return null;
     await client.auth.getUser();
 
 
-  if(authError||!user){
-
+  if(passwordRecoveryMode || authError || !user){
     return null;
-
   }
 
 
@@ -1121,42 +1123,41 @@ async function checkExistingSession(){
 
   if(!client)return;
 
+  // A recovery flow must always take priority over a saved admin session.
   if(passwordRecoveryMode){
-
     document.getElementById("authBox").classList.remove("hidden");
     document.getElementById("userBox").classList.add("hidden");
     document.getElementById("protectedApp").classList.add("hidden");
     document.getElementById("resetPasswordBox").classList.remove("hidden");
-
-    document.getElementById("resetMessage").textContent =
-      "Enter and confirm your new password.";
-
+    document.getElementById("resetMessage").textContent = "Enter and confirm your new password.";
     return;
   }
 
-  const {
-    data:{session}
-  } = await client.auth.getSession();
+  try{
+    const { data:{ session }, error } = await client.auth.getSession();
+    if(error){
+      console.error("Session check failed:", error);
+      return;
+    }
 
-  if(session && !passwordRecoveryMode){
-    await checkUserRole();
+    // Re-check the recovery flag after the async session lookup.
+    if(passwordRecoveryMode){
+      document.getElementById("authBox").classList.remove("hidden");
+      document.getElementById("userBox").classList.add("hidden");
+      document.getElementById("protectedApp").classList.add("hidden");
+      document.getElementById("resetPasswordBox").classList.remove("hidden");
+      return;
+    }
+
+    if(session){
+      await checkUserRole();
+    }
   }
-
+  catch(error){
+    console.error("Existing session check error:", error);
+  }
 }
 
-  if(!client)return;
-
-  const {
-    data:{session}
-  } = await client.auth.getSession();
-
-  if(session && !passwordRecoveryMode){
-
-    await checkUserRole();
-
-  }
-
-}
 
 /* CHANGE ROLE VIEW */
 
@@ -2519,6 +2520,14 @@ if(
   C.key &&
   window.supabase
 ){
+
+  const recoveryHash = new URLSearchParams(window.location.hash.slice(1));
+  const recoveryError = recoveryHash.get("error_description") || recoveryHash.get("error_code");
+  if(recoveryError){
+    document.getElementById("authMessage").textContent =
+      "Password reset link is invalid or expired. Please request a new reset email.";
+    document.getElementById("resetPasswordBox").classList.add("hidden");
+  }
 
   client=
     supabase.createClient(
