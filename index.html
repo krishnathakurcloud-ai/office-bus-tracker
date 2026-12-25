@@ -532,7 +532,8 @@ let rows=[];
 let selectedBus=null;
 
 let actualUserRole=null;
-let passwordRecoveryMode=false;
+let passwordRecoveryMode =
+  sessionStorage.getItem("officeBusPasswordRecovery") === "true";
 let currentUser=null;
 
 let role="employee";
@@ -1116,6 +1117,31 @@ async function signOut(){
 /* EXISTING SESSION */
 
 async function checkExistingSession(){
+
+  if(!client)return;
+
+  if(passwordRecoveryMode){
+
+    document.getElementById("authBox").classList.remove("hidden");
+    document.getElementById("userBox").classList.add("hidden");
+    document.getElementById("protectedApp").classList.add("hidden");
+    document.getElementById("resetPasswordBox").classList.remove("hidden");
+
+    document.getElementById("resetMessage").textContent =
+      "Enter and confirm your new password.";
+
+    return;
+  }
+
+  const {
+    data:{session}
+  } = await client.auth.getSession();
+
+  if(session && !passwordRecoveryMode){
+    await checkUserRole();
+  }
+
+}
 
   if(!client)return;
 
@@ -2521,7 +2547,7 @@ client.auth.onAuthStateChange(
     if (event === "PASSWORD_RECOVERY") {
 
       passwordRecoveryMode = true;
-
+sessionStorage.setItem("officeBusPasswordRecovery", "true");
       document.getElementById("authBox").classList.remove("hidden");
       document.getElementById("userBox").classList.add("hidden");
       document.getElementById("protectedApp").classList.add("hidden");
